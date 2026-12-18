@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FantasyScriptEngine.App/FantasyScriptEngine.App.csproj" Id="200cd603-6e12-4667-a3b8-3f1cf21a223e" />
+  <Project Path="FantasyScriptEngine.Cli/FantasyScriptEngine.Cli.csproj" />
+  <Project Path="FantasyScriptEngine.Core/FantasyScriptEngine.Core.csproj" />
+  <Project Path="FantasyScriptEngine.Tests/FantasyScriptEngine.Tests.csproj" />
+</Solution>
