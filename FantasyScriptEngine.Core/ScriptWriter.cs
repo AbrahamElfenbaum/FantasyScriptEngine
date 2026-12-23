@@ -6,308 +6,181 @@ namespace FantasyScriptEngine.Core
 {
     #region Enums
     /// <summary>
-    /// Specifies the vertical position of a script row.
+    /// Specifies the vertical position of a character.
     /// </summary>
-    public enum ScriptRow
+    public enum CharacterPosition
     {
         Top,
-        Middle,
+        Center,
         Bottom
+    }
+
+    /// <summary>
+    /// Specifies whether a key character is a consonant, vowel, or another character.
+    /// </summary>
+    public enum KeyCharacterType
+    {
+        Consonant,
+        Vowel,
+        Other
     }
     #endregion
 
     #region Structs
-    /// <summary>
-    /// Represents a glyph and its position within a script.
-    /// </summary>
-    public struct ScriptGlyph
-    {
-        public (int Left, int Top) Position { get; set; }
-        public char Glyph { get; set; }
-
-        public ScriptGlyph(char glyph)
-        {
-            Position = (0, 0);
-            Glyph = glyph;
-        }
-
-        public ScriptGlyph((int Left, int Top) position, char glyph)
-        {
-            Position = position;
-            Glyph = glyph;
-        }
-
-        public bool IsEmpty()
-        {
-            return Glyph == ' ';
-        }
-    }
-
-    /// <summary>
-    /// Represents a column containing glyphs for the top, middle, and bottom rows of a script.
-    /// </summary>
-    public struct ScriptColumn
-    {
-        public ScriptGlyph TopRow { get; set; }
-        public ScriptGlyph MiddleRow { get; set; }
-        public ScriptGlyph BottomRow { get; set; }
-
-        public ScriptColumn(ScriptGlyph topRow, ScriptGlyph middleRow, ScriptGlyph bottomRow)
-        {
-            TopRow = topRow;
-            MiddleRow = middleRow;
-            BottomRow = bottomRow;
-        }
-
-        public bool IsEmpty()
-        {
-            return TopRow.IsEmpty() &&
-                   MiddleRow.IsEmpty() &&
-                   BottomRow.IsEmpty();
-        }
-    } 
     #endregion
 
     public class ScriptWriter
     {
         #region Fields
-        /// <summary>
-        /// A collection of script columns.
-        /// </summary>
-        List<ScriptColumn> ScriptColumns = new List<ScriptColumn>();
-
-        /// <summary>
-        /// Gets or sets the index of the current column.
-        /// </summary>
-        int CurrentColumnIndex = 0;
+        private readonly List<ScriptElement> _scriptElements = [];
+        public IReadOnlyList<ScriptElement> ScriptElements => _scriptElements;
         #endregion
 
-        #region Main
-        /// <summary>
-        /// Configures the console for script column creation at the current cursor position.
-        /// </summary>
-        /// <remarks>Shows the console cursor and creates a script column at the cursor's current
-        /// location.</remarks>
-        public void ConsoleSetup()
+        #region Mains
+        public void ProcessCharacter(char character)
         {
-            (int Left, int Top) cursorPosition = Console.GetCursorPosition();
-            Console.CursorVisible = true;
+            //Get current position of the cursor
+            //Get the column at the cursor's current position
 
-            CreateScriptColumnAt(cursorPosition.Left, cursorPosition.Top, true);
-        }
-
-        /// <summary>
-        /// Processes a key and prints the corresponding next character.
-        /// </summary>
-        /// <param name="key">The key to process.</param>
-        public void ProcessKey(ConsoleKeyInfo key)
-        {
-            //check if the key pressed is a letter or other key
-            if (char.IsLetter(key.KeyChar))
+            //Determine if the key is a consonant, vowel, or other character (space, punctuation, number, etc.)
+            switch (GetCharacterType(character))
             {
-                //check if the key pressed is a vowel or consonant
-                if (IsPressedKeyVowel(key))
-                {
-                    PrintVowel(key);
-                }
-                else
-                {
-                    PrintConsonant(key);
-                }
-            }
-            else
-            {
-                PrintNonLetter(key);
-            }
-        }
-        #endregion
-
-        #region Script Rules
-        /// <summary>
-        /// Creates and prints a glyph at the specified row of the current script column.
-        /// </summary>
-        /// <param name="key">The console key pressed.</param>
-        /// <param name="row">The script row where the glyph is printed.</param>
-        private void PrintGlyph(ConsoleKeyInfo key, ScriptRow row)
-        {
-            // Get the column at the specified index
-            ScriptColumn column = GetColumnAt(CurrentColumnIndex);
-
-            // Create a new ScriptGlyph for the key pressed
-            ScriptGlyph glyph = new ScriptGlyph(key.KeyChar);
-
-            // Set the position of the glyph based on the specified row
-            switch (row)
-            {
-                case ScriptRow.Top:
-                    glyph.Position = (column.TopRow.Position.Left, column.TopRow.Position.Top);
-                    column.TopRow = glyph;
+                case KeyCharacterType.Consonant:
+                    ProcessCharacter_Consonant(character);
                     break;
-                case ScriptRow.Middle:
-                    glyph.Position = (column.MiddleRow.Position.Left, column.MiddleRow.Position.Top);
-                    column.MiddleRow = glyph;
+                case KeyCharacterType.Vowel:
+                    ProcessCharacter_Vowel(character);
                     break;
-                case ScriptRow.Bottom:
-                    glyph.Position = (column.BottomRow.Position.Left, column.BottomRow.Position.Top);
-                    column.BottomRow = glyph;
+                case KeyCharacterType.Other:
+                    ProcessCharacter_Other(character);
                     break;
                 default:
                     break;
             }
-
-            // Update the column in the list
-            ScriptColumns[CurrentColumnIndex] = column;
-
-            // Print the glyph to the console
-            Console.SetCursorPosition(glyph.Position.Left, glyph.Position.Top);
-            Console.Write(glyph.Glyph);
         }
 
-        /// <summary>
-        /// Prints the next consonant glyph in the middle row.
-        /// </summary>
-        /// <param name="key">The key information for the consonant to print.</param>
-        private void PrintConsonant(ConsoleKeyInfo key)
+        public void ProcessCommand()
         {
-            ScriptColumn column = GetColumnAt(CurrentColumnIndex);
 
-            //if the current column is not empty and the middle or bottom row is occupied
-            if (!column.IsEmpty() &&
-                (!column.MiddleRow.IsEmpty() ||
-                 !column.BottomRow.IsEmpty())
-               )
-            {
-                CreateScriptColumnAt(column.TopRow.Position.Left + 1, column.TopRow.Position.Top); // Add a new column at the current cursor position
-                PrintGlyph(key, ScriptRow.Middle); // Print the consonant in the middle row of the new column
-            }
-            else
-            {
-                PrintGlyph(key, ScriptRow.Middle); // Print the consonant in the middle row of the current column
-            }
+        }
+        #endregion
+
+        #region Script Rules
+        //Consosnants
+        private void ProcessCharacter_Consonant(char character)
+        {
+            /*
+             * IF column is closed OR (middle OR bottom is IS NOT empty):
+             * Create a new column to the right of the current column 
+             * Process the consonant in the middle row of the new column
+             * 
+             * ELSE:
+             * Process the consonant in the middle row of current column
+             */
         }
 
-        /// <summary>
-        /// Prints the next vowel in the appropriate row of the current or a new script column.
-        /// </summary>
-        /// <param name="key">The key pressed by the user.</param>
-        private void PrintVowel(ConsoleKeyInfo key)
+        //Vowles
+        private void ProcessCharacter_Vowel(char character)
         {
-            ScriptColumn column = GetColumnAt(CurrentColumnIndex);
-
-            //if the current column is not empty
-            if (!column.IsEmpty())
-            {
-                //if both the top and bottom rows are occupied or if both the middle and bottom rows are occupied
-                if ((!column.TopRow.IsEmpty() &&
-                    !column.BottomRow.IsEmpty()) ||
-                    (!column.MiddleRow.IsEmpty() &&
-                    !column.BottomRow.IsEmpty()))
-                {
-                    CreateScriptColumnAt(column.TopRow.Position.Left + 1, column.TopRow.Position.Top); // Add a new column at the current cursor position
-                    PrintGlyph(key, ScriptRow.Top); // Print the vowel in the top row of the new column
-                    return;
-                }
-
-                //if the middle row is occupied and the bottom row is empty 
-                if ((!column.MiddleRow.IsEmpty() ||
-                    !column.TopRow.IsEmpty()) &&
-                    column.BottomRow.IsEmpty())
-                {
-                    PrintGlyph(key, ScriptRow.Bottom); // Print the vowel in the bottom row of the current column
-                    return;
-                }
-
-                //if the top row is empty
-                if (column.TopRow.IsEmpty() && column.MiddleRow.IsEmpty())
-                {
-                    PrintGlyph(key, ScriptRow.Top); // Print the vowel in the top row of the current column
-                    return;
-                }
-            }
-            //if the current column is empty
-            else
-            {
-                PrintGlyph(key, ScriptRow.Top); // Print the vowel in the top row of the current column
-            }
+            /* 
+             * IF column IS NOT closed AND column IS empty:
+             * Process the vowel in the top row of current column
+             * 
+             * ELSE:
+             *      IF (top AND bottom rows ARE NOT empty) OR (middle AND bottom rows ARE NOT empty) OR column IS closed:
+             *      Create a new column to the right of the current column 
+             *      Process the vowel in the top row of the new column
+             *      RETURN
+             *      
+             *      IF (middle OR top rows ARE NOT empty) AND bottom row IS empty:
+             *      Process the vowel in the bottom row of current column
+             *      RETURN
+             *      
+             *      IF top AND middle rows ARE empty:
+             *      Process the vowel in the top row of current column
+             *      RETURN
+             */
         }
 
-        /// <summary>
-        /// Prints a non-letter character and advances to the next script column.
-        /// </summary>
-        /// <param name="key">The key containing the non-letter character to print.</param>
-        private void PrintNonLetter(ConsoleKeyInfo key)
+        //Non-Letters (spaces, punctuation, numbers, etc.)
+        private void ProcessCharacter_Other(char character)
         {
-            ScriptColumn column = GetColumnAt(CurrentColumnIndex);
+            /*
+             * IF character IS enter (\n or \r):
+             * do something
+             * RETURN
+             * 
+             * IF character IS tab (\t):
+             * do something
+             * RETURN
+             * 
+             * IF character IS space:
+             * do something
+             * RETURN
+             * 
+             * IF column IS NOT closed AND column IS empty:
+             * Process the character in the middle row of current column 
+             * Create a new column to the right of the current column
+             * 
+             * ELSE:
+             * Create a new column to the right of the current column
+             * Process the character in the middle row of the new column
+             * Create a new column to the right of the new column
+             */
+        }
 
-            if (key.Key == ConsoleKey.Spacebar)
+        private void DrawCharacter(ScriptGlyph scriptCharacter, bool createNewColumn = false)
+        {
+            if (createNewColumn)
             {
-                CreateScriptColumnAt(column.TopRow.Position.Left + 3, column.TopRow.Position.Top); // Add a new column at the current cursor position
-                return;
+                //Create a new column to the right of the current column
             }
-
-            if (!column.IsEmpty())
-            {
-                CreateScriptColumnAt(column.TopRow.Position.Left + 1, column.TopRow.Position.Top); // Add a new column at the current cursor position
-                PrintGlyph(key, ScriptRow.Middle); // Print the non-letter character in the middle row of the new column
-                CreateScriptColumnAt(column.TopRow.Position.Left + 2, column.TopRow.Position.Top); // Add a new column at the current cursor position
-            }
-            else
-            {
-                PrintGlyph(key, ScriptRow.Middle); // Print the non-letter character in the middle row of the current column
-                CreateScriptColumnAt(column.TopRow.Position.Left + 1, column.TopRow.Position.Top); // Add a new column at the current cursor position
-            }
+            //Draw the character at the specified position
         }
         #endregion
 
         #region Helpers
         /// <summary>
-        /// Creates a script column containing three blank glyphs at the specified position.
+        /// Gets the character type for a character.
         /// </summary>
-        /// <param name="left">The horizontal position of the column.</param>
-        /// <param name="top">The vertical position of the top glyph.</param>
-        /// <param name="isInConsoleSetup">Whether the method is creating a column during console setup.</param>
-        private void CreateScriptColumnAt(int left, int top, bool isInConsoleSetup = false)
+        /// <param name="character">The character to classify.</param>
+        /// <returns>A <see cref="KeyCharacterType"/> value indicating whether the character is a vowel, consonant, or other
+        /// character.</returns>
+        private KeyCharacterType GetCharacterType(char character)
         {
-            if (!isInConsoleSetup)
+            if (char.IsLetter(character))
             {
-                CurrentColumnIndex++;
+                return IsVowel(character) ? KeyCharacterType.Vowel : KeyCharacterType.Consonant;
             }
 
-            ScriptGlyph topGlyph = new ScriptGlyph((left, top), ' ');
-            ScriptGlyph middleGlyph = new ScriptGlyph((left, top + 1), ' ');
-            ScriptGlyph bottomGlyph = new ScriptGlyph((left, top + 2), ' ');
-
-            ScriptColumns.Add(new ScriptColumn(topGlyph, middleGlyph, bottomGlyph));
+            return KeyCharacterType.Other;
         }
 
         /// <summary>
-        /// Gets the script column at the specified index.
+        /// Determines whether a character is a vowel.
         /// </summary>
-        /// <param name="index">The zero-based index of the script column to retrieve.</param>
-        /// <returns>The script column at the specified index.</returns>
-        /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is less than zero or greater than or equal to the number of script columns.</exception>
-        private ScriptColumn GetColumnAt(int index)
+        /// <param name="character">The character to evaluate.</param>
+        /// <returns><see langword="true"/> when the character is A, E, I, O, or U, regardless of case; otherwise, <see
+        /// langword="false"/>.</returns>
+        private bool IsVowel(char character)
         {
-            if (index < 0 || index >= ScriptColumns.Count)
-            {
-                throw new ArgumentOutOfRangeException(nameof(index), "Index is out of range.");
-            }
-            return ScriptColumns[index];
+            char c = char.ToUpper(character);
+            return c == 'A' ||
+                   c == 'E' ||
+                   c == 'I' ||
+                   c == 'O' ||
+                   c == 'U';
         }
 
-        /// <summary>
-        /// Determines whether the specified key represents a vowel.
-        /// </summary>
-        /// <param name="key">The console key information to evaluate.</param>
-        /// <returns><see langword="true"/> if the key is A, E, I, O, or U; otherwise, <see langword="false"/>.</returns>
-        private bool IsPressedKeyVowel(ConsoleKeyInfo key)
+        private int GetCursorPosition()
         {
-            return key.Key == ConsoleKey.A ||
-                   key.Key == ConsoleKey.E ||
-                   key.Key == ConsoleKey.I ||
-                   key.Key == ConsoleKey.O ||
-                   key.Key == ConsoleKey.U;
-        }
+            if (_scriptElements is [])
+            {
+                return 0;
+            }
+            
+            return _scriptElements.Count - 1;
+        } 
         #endregion
     }
 }
