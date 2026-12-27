@@ -1,0 +1,201 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Reflection.Metadata.Ecma335;
+using System.Text;
+
+namespace FantasyScriptEngine.Core
+{
+    /// <summary>
+    /// Provides editing operations for a script document, including cursor positioning, text selection, formatting, and
+    /// run management.
+    /// </summary>
+    public class ScriptEditor
+    {
+        #region Fields
+        private int _selectionAnchor = -1;
+
+        /// <summary>
+        /// Gets or sets the zero-based position of the cursor.
+        /// </summary>
+        private int _cursorPosition = 0;
+
+        private float _preferedX = -1.0f;
+
+        /// <summary>
+        /// Gets or sets the script document.
+        /// </summary>
+        private ScriptDocument _document;
+
+        /// <summary>
+        /// Stores the active run formatting.
+        /// </summary>
+        private RunFormatting _activeFormat;
+
+        private List<ScriptRun> _copiedRuns = [];
+
+        //script area
+        #endregion
+
+        /// <summary>
+        /// Initializes a new instance of the ScriptEditor class.
+        /// </summary>
+        public ScriptEditor()
+        {
+            _activeFormat = new RunFormatting();
+            ScriptRun startRun = new ScriptRun([]) { Formatting = _activeFormat };
+            _document = new ScriptDocument() { Runs = [startRun] };
+        }
+
+        /// <summary>
+        /// Locates the document run containing the specified character index.
+        /// </summary>
+        /// <param name="charIndex">The zero-based character index to locate.</param>
+        /// <param name="runStart">When this method returns, contains the character index where the located run starts.</param>
+        /// <returns>The zero-based index of the located run.</returns>
+        private int FindRunAtIndex(int charIndex, out int runStart)
+        {
+            int currentIndex = 0;
+            int runIndex = 0;
+
+            foreach (var run in _document.Runs)
+            {
+                if (charIndex <= currentIndex + run.ScriptElements.Count)
+                {
+                    runStart = currentIndex;
+                    return runIndex;
+                }
+
+                runIndex++;
+                currentIndex += run.ScriptElements.Count;
+            }
+
+            runStart = currentIndex;
+            return _document.Runs.Count - 1;
+        }
+
+        /// <summary>
+        /// Determines whether two run formatting values are equal.
+        /// </summary>
+        /// <param name="formatA">The first run formatting value.</param>
+        /// <param name="formatB">The second run formatting value.</param>
+        /// <returns><see langword="true"/> when the formatting values are equal; otherwise, <see langword="false"/>.</returns>
+        private bool FormatsMatch(RunFormatting formatA, RunFormatting formatB)
+        {
+            return formatA == formatB;
+        }
+
+        /// <summary>
+        /// Synchronizes the active run formatting with the formatting of the run at the cursor position.
+        /// </summary>
+        private void SyncActiveRunFormat()
+        {
+            int runStart = 0;
+            int runIndex = FindRunAtIndex(_cursorPosition, out runStart);
+            _activeFormat = _document.Runs[runIndex].Formatting;
+            //broadcast format change
+        }
+
+        /// <summary>
+        /// Removes empty runs, ensures at least one run remains, and merges adjacent runs with matching formatting.
+        /// </summary>
+        private void PruneRuns()
+        {
+            _document.Runs.RemoveAll(run => run.ScriptElements.Count == 0);
+
+            if (_document.Runs.Count == 0)
+            {
+                _document.Runs.Add(new ScriptRun([]));
+            }
+
+            if (_document.Runs.Count > 1)
+            {
+                var runs = _document.Runs;
+                for (int i = 0; i < runs.Count - 1;)
+                {
+                    if (FormatsMatch(_document.Runs[i].Formatting, _document.Runs[i + 1].Formatting))
+                    {
+                        _document.Runs[i].ScriptElements.AddRange(_document.Runs[i + 1].ScriptElements);
+                        _document.Runs.RemoveAt(i + 1);
+                    }
+                    else
+                    {
+                        i++;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Inserts a script element at the cursor position and updates the cursor and active run formatting.
+        /// </summary>
+        /// <param name="scriptElement">The script element to insert.</param>
+        public void InsertElementAtCursorPosition(ScriptElement scriptElement)
+        {
+            int runStart = 0;
+            int runIndex = FindRunAtIndex(_cursorPosition, out runStart);
+            int insertPos = _cursorPosition - runStart;
+
+            if (FormatsMatch(_document.Runs[runIndex].Formatting, _activeFormat))
+            {
+                _document.Runs[runIndex].ScriptElements.Insert(insertPos, scriptElement);
+            }
+            else
+            {
+                ScriptRun foundRun = _document.Runs[runIndex];
+
+                ScriptRun leftRun = new ScriptRun(foundRun.ScriptElements.GetRange(0, insertPos)) 
+                                                 { Formatting = foundRun.Formatting};
+                
+                ScriptRun midRun = new ScriptRun([scriptElement]) { Formatting = _activeFormat };
+                
+                ScriptRun rightRun = new ScriptRun(foundRun.ScriptElements.GetRange(insertPos, foundRun.ScriptElements.Count - insertPos)) 
+                                                  { Formatting = foundRun.Formatting };
+
+                _document.Runs.RemoveAt(runIndex);
+
+                _document.Runs.Insert(runIndex, leftRun);
+                _document.Runs.Insert(runIndex + 1, midRun);
+                _document.Runs.Insert(runIndex + 2, rightRun);
+                PruneRuns();
+            }
+
+            _cursorPosition++;
+            SyncActiveRunFormat();
+            //broatcast change occured
+        }
+
+        /// <summary>
+        /// Sets the cursor position to the specified element index.
+        /// </summary>
+        /// <param name="pos">The zero-based index to assign as the cursor position.</param>
+        public void SetCursorPosition(int pos)
+        {
+            _cursorPosition = Math.Clamp(pos, 0, GetTotlaElementCount());
+            SyncActiveRunFormat();
+        }
+
+        #region Helpers
+        /// <summary>
+        /// Gets the total number of script elements across all runs in the document.
+        /// </summary>
+        /// <returns>The total number of script elements.</returns>
+        private int GetTotlaElementCount()
+        {
+            int totalElements = 0;
+
+            foreach (var run in _document.Runs)
+            {
+                totalElements += run.ScriptElements.Count;
+            }
+
+            return totalElements;
+        }
+        #endregion
+
+        #region For Testing
+        public int GetCursorPosition() => _cursorPosition;
+
+        public ScriptDocument GetDocument() => _document;
+        #endregion
+    }
+}

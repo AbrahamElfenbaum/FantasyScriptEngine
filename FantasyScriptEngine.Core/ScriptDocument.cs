@@ -4,10 +4,20 @@ using System.Text;
 
 namespace FantasyScriptEngine.Core
 {
+    /// <summary>
+    /// Represents a document composed of script runs.
+    /// </summary>
     public class ScriptDocument
     {
+        /// <summary>
+        /// Gets or sets the script runs.
+        /// </summary>
         public List<ScriptRun> Runs { get; set; } = [];
 
+        /// <summary>
+        /// Gets the complete text as a list of script elements.
+        /// </summary>
+        /// <returns>A list containing all script elements from the runs.</returns>
         public List<ScriptElement> GetFullText()
         {
             List<ScriptElement> fullText = [];
@@ -23,6 +33,11 @@ namespace FantasyScriptEngine.Core
             return fullText;
         }
 
+        /// <summary>
+        /// Gets the document contents grouped into lines.
+        /// </summary>
+        /// <remarks>Newline characters are omitted from the returned lines.</remarks>
+        /// <returns>A list containing the script elements for each line.</returns>
         public List<List<ScriptElement>> GetLines()
         {
             List<List<ScriptElement>> lines = [];

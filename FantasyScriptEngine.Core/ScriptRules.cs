@@ -29,7 +29,10 @@ namespace FantasyScriptEngine.Core
     #region Structs
     #endregion
 
-    public class ScriptWriter
+    /// <summary>
+    /// Processes characters and commands according to script layout rules.
+    /// </summary>
+    public class ScriptRules
     {
         #region Fields
         private readonly List<ScriptElement> _scriptElements = [];

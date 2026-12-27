@@ -1,6 +1,6 @@
 ﻿using FantasyScriptEngine.Core;
 
-var scriptWriter = new ScriptWriter();
+var scriptWriter = new ScriptRules();
 ConsoleKeyInfo key;
 
 //scriptWriter.ConsoleSetup();

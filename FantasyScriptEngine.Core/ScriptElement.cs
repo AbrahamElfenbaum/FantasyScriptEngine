@@ -9,12 +9,25 @@ namespace FantasyScriptEngine.Core
     /// </summary>
     public abstract class ScriptElement
     {
+        /// <summary>
+        /// Gets a value indicating whether the script element is locked.
+        /// </summary>
         public bool IsLocked { get; private set; }
 
+        /// <summary>
+        /// Locks the script element.
+        /// </summary>
         public void Lock() => IsLocked = true;
 
+        /// <summary>
+        /// Unlocks the script element.
+        /// </summary>
         public void Unlock() => IsLocked = false;
 
+        /// <summary>
+        /// Determines whether the script element is empty.
+        /// </summary>
+        /// <returns><see langword="true"/> if the script element is empty; otherwise, <see langword="false"/>.</returns>
         public abstract bool IsEmpty();
     }
 }
