@@ -12,6 +12,11 @@ namespace FantasyScriptEngine.Core
     public record RunFormatting
     {
         /// <summary>
+        /// Gets a value indicating whether the object represents [LANGUAGE] or not.
+        /// </summary>
+        public  bool IsScript {  get; init; }
+
+        /// <summary>
         /// Gets or initializes a value indicating whether the text is bold.
         /// </summary>
         public bool IsBold { get; init; }
