@@ -196,6 +196,8 @@ namespace FantasyScriptEngine.Core
         public int GetCursorPosition() => _cursorPosition;
 
         public ScriptDocument GetDocument() => _document;
+
+        public void SetToggleBoldToTrue() => _activeFormat = _activeFormat with { IsBold = true };
         #endregion
     }
 }
