@@ -141,21 +141,9 @@ namespace FantasyScriptEngine.Core
             }
             else
             {
-                ScriptRun foundRun = _document.Runs[runIndex];
-
-                ScriptRun leftRun = new ScriptRun(foundRun.ScriptElements.GetRange(0, insertPos)) 
-                                                 { Formatting = foundRun.Formatting};
-                
-                ScriptRun midRun = new ScriptRun([scriptElement]) { Formatting = _activeFormat };
-                
-                ScriptRun rightRun = new ScriptRun(foundRun.ScriptElements.GetRange(insertPos, foundRun.ScriptElements.Count - insertPos)) 
-                                                  { Formatting = foundRun.Formatting };
-
-                _document.Runs.RemoveAt(runIndex);
-
-                _document.Runs.Insert(runIndex, leftRun);
-                _document.Runs.Insert(runIndex + 1, midRun);
-                _document.Runs.Insert(runIndex + 2, rightRun);
+                int newRunIndex = SplitRunAt(runIndex, insertPos);
+                ScriptRun newRun = new ScriptRun([scriptElement]) { Formatting = _activeFormat };
+                _document.Runs.Insert(newRunIndex, newRun);
                 PruneRuns();
             }
 
@@ -189,6 +177,30 @@ namespace FantasyScriptEngine.Core
             }
 
             return totalElements;
+        }
+
+        /// <summary>
+        /// Splits a script run at the specified position.
+        /// </summary>
+        /// <remarks>Both resulting runs retain the formatting of the original run.</remarks>
+        /// <param name="runIndex">The zero-based index of the run to split.</param>
+        /// <param name="splitPos">The zero-based position within the run at which to split.</param>
+        /// <returns>The index of the newly inserted right run.</returns>
+        private int SplitRunAt(int runIndex, int splitPos)
+        {
+            ScriptRun foundRun = _document.Runs[runIndex];
+
+            ScriptRun leftRun = new ScriptRun(foundRun.ScriptElements.GetRange(0, splitPos))
+            { Formatting = foundRun.Formatting };
+
+            ScriptRun rightRun = new ScriptRun(foundRun.ScriptElements.GetRange(splitPos, foundRun.ScriptElements.Count - splitPos))
+            { Formatting = foundRun.Formatting };
+
+            _document.Runs.RemoveAt(runIndex);
+            _document.Runs.Insert(runIndex, leftRun);
+            _document.Runs.Insert(runIndex + 1, rightRun);
+
+            return runIndex + 1;
         }
         #endregion
 
