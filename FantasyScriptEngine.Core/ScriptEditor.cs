@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Reflection.Metadata.Ecma335;
 using System.Text;
 
 namespace FantasyScriptEngine.Core
@@ -46,6 +45,106 @@ namespace FantasyScriptEngine.Core
             _document = new ScriptDocument() { Runs = [startRun] };
         }
 
+        #region Getters
+        /// <summary>
+        /// Gets the current cursor position.
+        /// </summary>
+        /// <returns>The zero-based cursor position.</returns>
+        public int GetCursorPosition() => _cursorPosition;
+
+        /// <summary>
+        /// Gets the script document.
+        /// </summary>
+        /// <returns>The script document associated with this instance.</returns>
+        public ScriptDocument GetDocument() => _document;
+        #endregion
+
+        #region Cursor
+        /// <summary>
+        /// Sets the cursor position to the specified element index.
+        /// </summary>
+        /// <param name="pos">The zero-based index to assign as the cursor position.</param>
+        public void SetCursorPosition(int pos)
+        {
+            _cursorPosition = Math.Clamp(pos, 0, GetTotalElementCount());
+            SyncActiveRunFormat();
+        }
+        #endregion
+
+        #region Editing
+        /// <summary>
+        /// Inserts a script element at the cursor position and updates the cursor and active run formatting.
+        /// </summary>
+        /// <param name="scriptElement">The script element to insert.</param>
+        public void InsertElementAtCursorPosition(ScriptElement scriptElement)
+        {
+            int runStart = 0;
+            int runIndex = FindRunAtIndex(_cursorPosition, out runStart);
+            int insertPos = _cursorPosition - runStart;
+
+            if (FormatsMatch(_document.Runs[runIndex].Formatting, _activeFormat))
+            {
+                _document.Runs[runIndex].ScriptElements.Insert(insertPos, scriptElement);
+            }
+            else
+            {
+                int newRunIndex = SplitRunAt(runIndex, insertPos);
+                ScriptRun newRun = new ScriptRun([scriptElement]) { Formatting = _activeFormat };
+                _document.Runs.Insert(newRunIndex, newRun);
+                PruneRuns();
+            }
+
+            _cursorPosition++;
+            SyncActiveRunFormat();
+            //broatcast change occured
+        }
+
+        /// <summary>
+        /// Deletes the script element at the specified document index.
+        /// </summary>
+        /// <param name="elementIndex">The zero-based index of the script element to delete.</param>
+        private void DeleteElementAt(int elementIndex)
+        {
+            int runStart = 0;
+            int index = FindRunAtIndex(elementIndex, out runStart);
+            int localOffset = elementIndex - runStart;
+
+            if (localOffset >= _document.Runs[index].ScriptElements.Count)
+            {
+                index++;
+                localOffset = 0;
+            }
+
+            _document.Runs[index].ScriptElements.RemoveAt(localOffset);
+            PruneRuns();
+        }
+        #endregion
+
+        #region Formatting
+        /// <summary>
+        /// Determines whether two run formatting values are equal.
+        /// </summary>
+        /// <param name="formatA">The first run formatting value.</param>
+        /// <param name="formatB">The second run formatting value.</param>
+        /// <returns><see langword="true"/> when the formatting values are equal; otherwise, <see langword="false"/>.</returns>
+        private bool FormatsMatch(RunFormatting formatA, RunFormatting formatB)
+        {
+            return formatA == formatB;
+        }
+
+        /// <summary>
+        /// Synchronizes the active run formatting with the formatting of the run at the cursor position.
+        /// </summary>
+        private void SyncActiveRunFormat()
+        {
+            int runStart = 0;
+            int runIndex = FindRunAtIndex(_cursorPosition, out runStart);
+            _activeFormat = _document.Runs[runIndex].Formatting;
+            //broadcast format change
+        }
+        #endregion
+
+        #region Runs
         /// <summary>
         /// Locates the document run containing the specified character index.
         /// </summary>
@@ -74,25 +173,27 @@ namespace FantasyScriptEngine.Core
         }
 
         /// <summary>
-        /// Determines whether two run formatting values are equal.
+        /// Splits a script run at the specified position.
         /// </summary>
-        /// <param name="formatA">The first run formatting value.</param>
-        /// <param name="formatB">The second run formatting value.</param>
-        /// <returns><see langword="true"/> when the formatting values are equal; otherwise, <see langword="false"/>.</returns>
-        private bool FormatsMatch(RunFormatting formatA, RunFormatting formatB)
+        /// <remarks>Both resulting runs retain the formatting of the original run.</remarks>
+        /// <param name="runIndex">The zero-based index of the run to split.</param>
+        /// <param name="splitPos">The zero-based position within the run at which to split.</param>
+        /// <returns>The index of the newly inserted right run.</returns>
+        private int SplitRunAt(int runIndex, int splitPos)
         {
-            return formatA == formatB;
-        }
+            ScriptRun foundRun = _document.Runs[runIndex];
 
-        /// <summary>
-        /// Synchronizes the active run formatting with the formatting of the run at the cursor position.
-        /// </summary>
-        private void SyncActiveRunFormat()
-        {
-            int runStart = 0;
-            int runIndex = FindRunAtIndex(_cursorPosition, out runStart);
-            _activeFormat = _document.Runs[runIndex].Formatting;
-            //broadcast format change
+            ScriptRun leftRun = new ScriptRun(foundRun.ScriptElements.GetRange(0, splitPos))
+            { Formatting = foundRun.Formatting };
+
+            ScriptRun rightRun = new ScriptRun(foundRun.ScriptElements.GetRange(splitPos, foundRun.ScriptElements.Count - splitPos))
+            { Formatting = foundRun.Formatting };
+
+            _document.Runs.RemoveAt(runIndex);
+            _document.Runs.Insert(runIndex, leftRun);
+            _document.Runs.Insert(runIndex + 1, rightRun);
+
+            return runIndex + 1;
         }
 
         /// <summary>
@@ -124,50 +225,14 @@ namespace FantasyScriptEngine.Core
                 }
             }
         }
-
-        /// <summary>
-        /// Inserts a script element at the cursor position and updates the cursor and active run formatting.
-        /// </summary>
-        /// <param name="scriptElement">The script element to insert.</param>
-        public void InsertElementAtCursorPosition(ScriptElement scriptElement)
-        {
-            int runStart = 0;
-            int runIndex = FindRunAtIndex(_cursorPosition, out runStart);
-            int insertPos = _cursorPosition - runStart;
-
-            if (FormatsMatch(_document.Runs[runIndex].Formatting, _activeFormat))
-            {
-                _document.Runs[runIndex].ScriptElements.Insert(insertPos, scriptElement);
-            }
-            else
-            {
-                int newRunIndex = SplitRunAt(runIndex, insertPos);
-                ScriptRun newRun = new ScriptRun([scriptElement]) { Formatting = _activeFormat };
-                _document.Runs.Insert(newRunIndex, newRun);
-                PruneRuns();
-            }
-
-            _cursorPosition++;
-            SyncActiveRunFormat();
-            //broatcast change occured
-        }
-
-        /// <summary>
-        /// Sets the cursor position to the specified element index.
-        /// </summary>
-        /// <param name="pos">The zero-based index to assign as the cursor position.</param>
-        public void SetCursorPosition(int pos)
-        {
-            _cursorPosition = Math.Clamp(pos, 0, GetTotlaElementCount());
-            SyncActiveRunFormat();
-        }
+        #endregion
 
         #region Helpers
         /// <summary>
         /// Gets the total number of script elements across all runs in the document.
         /// </summary>
         /// <returns>The total number of script elements.</returns>
-        private int GetTotlaElementCount()
+        private int GetTotalElementCount()
         {
             int totalElements = 0;
 
@@ -178,37 +243,9 @@ namespace FantasyScriptEngine.Core
 
             return totalElements;
         }
-
-        /// <summary>
-        /// Splits a script run at the specified position.
-        /// </summary>
-        /// <remarks>Both resulting runs retain the formatting of the original run.</remarks>
-        /// <param name="runIndex">The zero-based index of the run to split.</param>
-        /// <param name="splitPos">The zero-based position within the run at which to split.</param>
-        /// <returns>The index of the newly inserted right run.</returns>
-        private int SplitRunAt(int runIndex, int splitPos)
-        {
-            ScriptRun foundRun = _document.Runs[runIndex];
-
-            ScriptRun leftRun = new ScriptRun(foundRun.ScriptElements.GetRange(0, splitPos))
-            { Formatting = foundRun.Formatting };
-
-            ScriptRun rightRun = new ScriptRun(foundRun.ScriptElements.GetRange(splitPos, foundRun.ScriptElements.Count - splitPos))
-            { Formatting = foundRun.Formatting };
-
-            _document.Runs.RemoveAt(runIndex);
-            _document.Runs.Insert(runIndex, leftRun);
-            _document.Runs.Insert(runIndex + 1, rightRun);
-
-            return runIndex + 1;
-        }
         #endregion
 
         #region For Testing
-        public int GetCursorPosition() => _cursorPosition;
-
-        public ScriptDocument GetDocument() => _document;
-
         public void SetToggleBoldToTrue() => _activeFormat = _activeFormat with { IsBold = true };
         #endregion
     }
