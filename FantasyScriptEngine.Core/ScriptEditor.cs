@@ -71,6 +71,32 @@ namespace FantasyScriptEngine.Core
         }
         #endregion
 
+        #region On Key Pressed
+        public void OnBackspacePressed()
+        {
+            if (_cursorPosition == 0)
+            {
+                return;
+            }
+
+            DeleteElementAt(_cursorPosition - 1);
+            _cursorPosition--;
+            SyncActiveRunFormat();
+        }
+
+        public void OnDeletePressed()
+        {
+            if(_cursorPosition == GetTotalElementCount())
+            {
+                return;
+            }
+
+            DeleteElementAt(_cursorPosition);
+            SyncActiveRunFormat();
+        }
+
+        #endregion
+
         #region Editing
         /// <summary>
         /// Inserts a script element at the cursor position and updates the cursor and active run formatting.

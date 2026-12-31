@@ -155,5 +155,44 @@ namespace FantasyScriptEngine.Tests
             Assert.Equal(sChar_A, editor.GetDocument().Runs[1].ScriptElements[0]);
             Assert.Equal(sChar_B, editor.GetDocument().Runs[0].ScriptElements[0]);
         }
+
+        [Fact]
+        public void Backspace_EmptyRun_Test()
+        {
+            ScriptEditor editor = new ScriptEditor();
+            editor.OnBackspacePressed();
+
+            Assert.Equal(0, editor.GetCursorPosition());
+            Assert.Single(editor.GetDocument().Runs);
+            Assert.Empty(editor.GetDocument().Runs[0].ScriptElements);
+
+        }
+
+        [Fact]
+        public void Backspace_OnePress_Test()
+        {
+            ScriptEditor editor = new ScriptEditor();
+            editor.InsertElementAtCursorPosition(sChar_A);
+            editor.InsertElementAtCursorPosition(sChar_B);
+            editor.OnBackspacePressed();
+
+            Assert.Equal(1, editor.GetCursorPosition());
+            Assert.Single(editor.GetDocument().Runs[0].ScriptElements);
+            Assert.Equal(sChar_A, editor.GetDocument().Runs[0].ScriptElements[0]);
+        }
+
+        [Fact]
+        public void Delete_OnePress_Test()
+        {
+            ScriptEditor editor = new ScriptEditor();
+            editor.InsertElementAtCursorPosition(sChar_A);
+            editor.InsertElementAtCursorPosition(sChar_B);
+            editor.SetCursorPosition(0);
+            editor.OnDeletePressed();
+
+            Assert.Equal(0, editor.GetCursorPosition());
+            Assert.Single(editor.GetDocument().Runs[0].ScriptElements);
+            Assert.Equal(sChar_B, editor.GetDocument().Runs[0].ScriptElements[0]);
+        }
     }
 }
