@@ -96,6 +96,15 @@ namespace FantasyScriptEngine.Core
             DeleteElementAt(_cursorPosition);
         }
 
+        public void LeftPressed()
+        {
+            SetCursorPosition(_cursorPosition - 1);
+        }
+
+        public void RightPressed()
+        {
+            SetCursorPosition(_cursorPosition + 1);
+        }
         #endregion
 
         #region Editing

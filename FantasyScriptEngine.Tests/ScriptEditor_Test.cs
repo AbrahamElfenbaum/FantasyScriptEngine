@@ -345,11 +345,62 @@ namespace FantasyScriptEngine.Tests
             editor.InsertElementAtCursorPosition(sChar_C);
 
             Assert.Equal(2, editor.GetDocument().Runs.Count);
-            
+
             Assert.True(editor.GetDocument().Runs[0].Formatting.IsBold);
             Assert.False(editor.GetDocument().Runs[1].Formatting.IsBold);
 
             Assert.Equal(sChar_C, editor.GetDocument().Runs[0].ScriptElements[0]);
+            Assert.Equal(sChar_B, editor.GetDocument().Runs[1].ScriptElements[0]);
+        }
+        #endregion
+
+        #region Left and Right
+        [Fact]
+        public void LeftRight_MoveCursor_Test()
+        {
+            ScriptEditor editor = new ScriptEditor();
+            editor.InsertElementAtCursorPosition(sChar_A);
+            editor.InsertElementAtCursorPosition(sChar_B);
+
+            editor.LeftPressed();
+            Assert.Equal(1, editor.GetCursorPosition());
+
+            editor.RightPressed();
+            Assert.Equal(2, editor.GetCursorPosition());
+        }
+
+        [Fact]
+        public void LeftRight_MoveCursor_AtStartAndEnd_Test()
+        {
+            ScriptEditor editor = new ScriptEditor();
+            editor.InsertElementAtCursorPosition(sChar_A);
+
+            editor.LeftPressed();
+            editor.LeftPressed();
+            Assert.Equal(0, editor.GetCursorPosition());
+
+            editor.RightPressed();
+            editor.RightPressed();
+            Assert.Equal(1, editor.GetCursorPosition());
+        }
+
+        [Fact]
+        public void LeftRight_MoveCursor_FormattedRuns()
+        {
+            ScriptEditor editor = new ScriptEditor();
+            editor.InsertElementAtCursorPosition(sChar_A);
+            editor.SetToggleBoldToTrue();
+            editor.InsertElementAtCursorPosition(sChar_B);
+            editor.LeftPressed();
+            editor.InsertElementAtCursorPosition(sChar_C);
+
+            Assert.Equal(2, editor.GetDocument().Runs.Count);
+
+            Assert.False(editor.GetDocument().Runs[0].Formatting.IsBold);
+            Assert.True(editor.GetDocument().Runs[1].Formatting.IsBold);
+
+            Assert.Equal(sChar_A, editor.GetDocument().Runs[0].ScriptElements[0]);
+            Assert.Equal(sChar_C, editor.GetDocument().Runs[0].ScriptElements[1]);
             Assert.Equal(sChar_B, editor.GetDocument().Runs[1].ScriptElements[0]);
         }
         #endregion
