@@ -72,6 +72,9 @@ namespace FantasyScriptEngine.Core
         #endregion
 
         #region Key Pressed
+        /// <summary>
+        /// Deletes the element immediately before the cursor and moves the cursor back one position.
+        /// </summary>
         public void BackspacePressed()
         {
             if (_cursorPosition == 0)
@@ -85,6 +88,10 @@ namespace FantasyScriptEngine.Core
             
         }
 
+        /// <summary>
+        /// Deletes the element at the cursor position when it is not at the end.
+        /// </summary>
+        /// <remarks>Synchronizes the active run format before deleting the element.</remarks>
         public void DeletePressed()
         {
             if(_cursorPosition == GetTotalElementCount())
@@ -96,11 +103,17 @@ namespace FantasyScriptEngine.Core
             DeleteElementAt(_cursorPosition);
         }
 
+        /// <summary>
+        /// Moves the cursor one position to the left.
+        /// </summary>
         public void LeftPressed()
         {
             SetCursorPosition(_cursorPosition - 1);
         }
 
+        /// <summary>
+        /// Moves the cursor one position to the right.
+        /// </summary>
         public void RightPressed()
         {
             SetCursorPosition(_cursorPosition + 1);
