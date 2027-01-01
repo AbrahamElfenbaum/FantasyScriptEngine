@@ -79,9 +79,10 @@ namespace FantasyScriptEngine.Core
                 return;
             }
 
+            SyncActiveRunFormat();
             DeleteElementAt(_cursorPosition - 1);
             _cursorPosition--;
-            SyncActiveRunFormat();
+            
         }
 
         public void DeletePressed()
@@ -91,8 +92,8 @@ namespace FantasyScriptEngine.Core
                 return;
             }
 
-            DeleteElementAt(_cursorPosition);
             SyncActiveRunFormat();
+            DeleteElementAt(_cursorPosition);
         }
 
         #endregion
@@ -231,7 +232,7 @@ namespace FantasyScriptEngine.Core
 
             if (_document.Runs.Count == 0)
             {
-                _document.Runs.Add(new ScriptRun([]));
+                _document.Runs.Add(new ScriptRun([]) { Formatting = _activeFormat });
             }
 
             if (_document.Runs.Count > 1)
