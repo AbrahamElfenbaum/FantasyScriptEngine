@@ -71,8 +71,8 @@ namespace FantasyScriptEngine.Core
         }
         #endregion
 
-        #region On Key Pressed
-        public void OnBackspacePressed()
+        #region Key Pressed
+        public void BackspacePressed()
         {
             if (_cursorPosition == 0)
             {
@@ -84,7 +84,7 @@ namespace FantasyScriptEngine.Core
             SyncActiveRunFormat();
         }
 
-        public void OnDeletePressed()
+        public void DeletePressed()
         {
             if(_cursorPosition == GetTotalElementCount())
             {
@@ -273,6 +273,7 @@ namespace FantasyScriptEngine.Core
 
         #region For Testing
         public void SetToggleBoldToTrue() => _activeFormat = _activeFormat with { IsBold = true };
+        public void SetToggleBoldToFalse() => _activeFormat = _activeFormat with { IsBold = false };
         #endregion
     }
 }
