@@ -5,24 +5,70 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="FantasyScriptEngine.App.MainWindow"
         Title="FantasyScriptEngine.App">
-    <StackPanel>
-        <Border
-            Margin="5" CornerRadius="10" Background="LightBlue">
-            <TextBlock
-                Margin="5"
-                FontSize="24"
-                HorizontalAlignment="Center"
-                Text="Welcome to Avalonia!">
-            </TextBlock>
+    <DockPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Background="#ede8dc" Padding="5">
+            <StackPanel Orientation="Horizontal" Spacing="20">
+                <StackPanel.Styles>
+                    <!-- Stack Panel Style -->
+                    <Style Selector="StackPanel">
+                        <Setter Property="Spacing" Value="2" />
+                    </Style>
+
+                    <!-- Button Style -->
+                    <Style Selector="Button">
+                        <Setter Property="Width" Value="28" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                    </Style>
+
+                    <!-- Toggle Button Style -->
+                    <Style Selector="ToggleButton">
+                        <Setter Property="Width" Value="28" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                    </Style>
+
+                    <!-- Text Box Style -->
+                    <Style Selector="TextBox">
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                    </Style>
+                </StackPanel.Styles>
+
+                <!-- Writing Mode -->
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton Width="100">Script</ToggleButton>
+                </StackPanel>
+
+                <!-- Text Style: B, I, U, S -->
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton>B</ToggleButton>
+                    <ToggleButton>I</ToggleButton>
+                    <ToggleButton>U</ToggleButton>
+                    <ToggleButton>S</ToggleButton>
+                </StackPanel>
+
+                <!-- Text Font -->
+                <StackPanel Orientation="Horizontal">
+                    <ComboBox Width="100">
+                        <ComboBoxItem>Arial</ComboBoxItem>
+                        <ComboBoxItem>Times New Roman</ComboBoxItem>
+                        <ComboBoxItem>Courier New</ComboBoxItem>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- Text Size -->
+                <StackPanel Orientation="Horizontal">
+                    <Button>-</Button>
+                    <TextBox MinWidth="0" Width="35" Text="12" />
+                    <Button>+</Button>
+                </StackPanel>
+            </StackPanel>
         </Border>
-        <Grid ShowGridLines="True" Margin="5"
-              ColumnDefinitions="120, 100"
-              RowDefinitions="auto, auto">
-            <TextBlock Grid.Row="0" Grid.Column="0" Margin="10">Celsius</TextBlock>
-            <TextBox Grid.Row="0" Grid.Column="1" Margin="0 5" Text="0"/>
-            <TextBlock Grid.Row="1" Grid.Column="0" Margin="10">Fahrenheit</TextBlock>
-            <TextBox Grid.Row="1" Grid.Column="1" Margin="0 5" Text="0"/>
-        </Grid>
-        <Button HorizontalAlignment="Center">Calculate</Button>
-    </StackPanel>
+        <Border Background="#fcf6e4" />
+    </DockPanel>
 </Window>
